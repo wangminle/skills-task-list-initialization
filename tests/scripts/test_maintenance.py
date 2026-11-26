@@ -15,6 +15,7 @@ from _tasklist.locales import MAINTENANCE_RULE_MARKER, MAINTENANCE_RULE_MARKER_E
 from _tasklist.maintenance import (  # noqa: E402
     HOOK_SCRIPT_NAME,
     TASKLIST_HOOK_COMMAND,
+    build_policy_text,
     hook_script,
     rule_text,
 )
@@ -33,6 +34,8 @@ class MaintenanceSourceTest(unittest.TestCase):
         ref = REFERENCE.read_text(encoding="utf-8")
         self.assertIn(rule_text("zh").strip(), ref)
         self.assertIn(rule_text("en").strip(), ref)
+        self.assertIn(build_policy_text("zh").strip(), ref)
+        self.assertIn(build_policy_text("en").strip(), ref)
         self.assertIn(hook_script("zh").strip(), ref)
         self.assertIn(
             'Before this session ends, follow the Session-end Task Sync rule in CLAUDE.md',

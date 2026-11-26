@@ -1,17 +1,19 @@
 ---
 name: task-list-initialization
-description: Use when creating, standardizing, migrating, validating, or maintaining a project-level task-list.md (bug/feature/review/test/doc/ops ledger). Trigger on 建立任务台账 / 整理 task-list / 初始化任务清单 / changelog 迁台账 / 会话结束同步任务 / set up a bug ledger / track bugs and features in one Markdown file — even if the user never says "task-list". Also for check/repair/archive and installing CLAUDE.md/AGENTS.md session-end sync rules. Do not use for ad-hoc TODOs, GitHub Issues I/O, or general PM tools.
+description: Use when creating, standardizing, migrating, validating, or maintaining a project-level task-list.md (bug/feature/review/test/doc/ops ledger). Trigger on 建立任务台账 / 整理 task-list / 初始化任务清单 / changelog 迁台账 / 会话结束同步任务 / set up a bug ledger / track bugs and features in one Markdown file — even if the user never says "task-list". Also for check/repair/archive, installing CLAUDE.md/AGENTS.md session-end sync rules, and computing a cumulative Build number from a Git diff under the DOC-041 five-category caliber. Do not use for ad-hoc TODOs, GitHub Issues I/O, or general PM tools.
 ---
 
 # Task List Initialization
 
-> Skill version **V0.3.9**. Canonical string: repo root `VERSION`.
+> Skill version **V0.3.10**. Canonical string: repo root `VERSION`.
 
 ## Overview
 
 Use this skill to create or standardize a project-level `task-list.md`. The file is a stable task ledger for humans and AI agents: it records bugs, feature work, reviews, tests, docs, plans, and operations in one predictable Markdown format.
 
 The default model is intentionally small: a fixed header, task-type sections, and Markdown tables. Add optional fields only when the project clearly needs them.
+
+The skill also ships an independent **Build accounting** CLI (`scripts/build_accounting_cli.py`) for projects whose version string embeds a cumulative work-unit number (`V0.6.13-Build1490-20251125`). It is read-only and separate from the ledger write path; the ledger records the confirmed result. See `references/build-accounting.md`.
 
 ## Workflow
 
@@ -121,7 +123,7 @@ Every `standardize` report includes a **维护规则状态** section (read-only 
 - hook **portability**: commands that do not use `${CLAUDE_PROJECT_DIR}` (relative or absolute paths) are flagged.
 - `.gitignore` ignoring the whole `.claude/` directory (hooks would not clone). Ignoring only `.claude/settings.local.json` is fine.
 
-When the rule is missing, ask the user whether they want future agents to keep the list updated. If they agree, prefer `install-maintenance` (add `--with-hook` only when they also want the Stop-hook guarantee). That CLI path is idempotent and matches `references/maintenance-rule.md`. Manual install from the reference is still fine when the project needs custom wording. Do not install anything without explicit user consent (opt-in).
+When the rule is missing, ask the user whether they want future agents to keep the list updated. If they agree, prefer `install-maintenance` (add `--with-hook` only when they also want the Stop-hook guarantee). The installer also adds a Build accounting policy to the project agent file: call the Build CLI when a number is needed, not on every session end. Re-run it on older projects to add the missing Build section without duplicating or replacing existing rules. This CLI path matches `references/maintenance-rule.md`; manual install is fine for custom wording. Do not install anything without explicit user consent (opt-in).
 
 ### Archiving long-lived lists
 
@@ -135,11 +137,37 @@ Use `$SKILL_DIR/scripts/task_list_cli.py` for repeatable operations: `init`, `ad
 
 Safety behaviors to rely on even without the reference: writes roll back only what they broke; a summary rewrite never silently re-buckets a conflicted ledger; `--status -` is rejected; `check` is the preview gate and never auto-moves records; `add` refuses a section whose record table has no valid same-width delimiter row (other sections in the file stay writable, with the pre-existing defect disclosed). All write commands (`add`, `update`, `archive`, `summary --write`, `standardize` repair modes, `init`, `fleet --apply-safe-fixes`) hold a cross-process file lock (`task-list.md.lock` sidecar, 10s timeout) so concurrent sessions cannot interleave read-modify-write into duplicate IDs; `archive` additionally holds the **archive file's** lock from its first read to its commit, so two different main ledgers archiving into the same shared archive serialize instead of silently dropping one side's records. Prefer CLI generation for new files, then review the wording manually.
 
+## Build Accounting (independent CLI)
+
+Projects that encode a cumulative Build number in the version string can compute the next number from a Git diff instead of counting by hand:
+
+```bash
+python3 "$SKILL_DIR/scripts/build_accounting_cli.py" \
+  --repo /path/to/repo \
+  --baseline BASELINE_REF --target TARGET_REF
+python3 "$SKILL_DIR/scripts/build_accounting_cli.py" scan \
+  --repo /path/to/repo --config /path/to/repo/build-accounting.json \
+  --output /tmp/build-manifest.json
+```
+
+DOC-041 caliber — five categories, one point per independent semantic unit:
+
+| Category | Scores | Excluded |
+| --- | --- | --- |
+| 代码与功能 | source functions/methods with a semantic change; feature IDs added; descriptions modified | pure moves/renames, formatting only |
+| 测试与脚本 | Python and Vitest test definitions; pytest fixtures; test/tool scripts | parameterized run counts; edits limited to `parametrize` or Vitest `.each` input data |
+| 配置 | config files with an independent effect | the same version value synced to several files (use `config_groups`) |
+| 文档 | documentation files | identical content; project-defined `doc_groups` |
+| 重要执行动作 | explicitly configured, completed, evidenced processes | repeated runs of the same process |
+
+Substantive deletions count. The ledger, lock files, conflict copies, and (by default) caches and test results are excluded. The default target is the working tree; `--target` selects a commit. Review the `scan` candidates, then use `count --manifest` with the same project rules. Count execution processes only from `manifest.actions` or `--actions-json` with a catalog ID, completed status, and evidence. The command never writes the ledger; record the confirmed report with `task_list_cli.py add/update`. `--build-override N --build-override-reason "..."` keeps both computed and adopted values. See `references/build-accounting.md` for rules, schemas, and examples.
+
 ## References
 
 - `references/task-list-standard.md`: four-project summary, common rules, differences, risks, and maintenance guidance. Single source of the migration matrix.
 - `references/cli-reference.md`: full CLI command list, flag semantics, write-path rollback and cross-process locking, summary calibers, archiving, `fleet` batch inspection, and the git-evidence recipe for correcting legacy time inversions (`git log -S` pickaxe + `git show` keyword probes + `update --notes-append`).
+- `references/build-accounting.md`: independent Build accounting CLI — fixed snapshots, the five DOC-041 categories, project rules, candidate review, and the manifest/action schemas.
 - `references/task-list-template.md`: canonical Markdown templates for each profile.
 - `references/maintenance-rule.md`: canonical maintenance-rule text (Chinese and English), file-selection logic, language-matching guidance, and optional `Stop`-hook guarantee layer for installing into a project's `CLAUDE.md`/`AGENTS.md`.
 - `evals/evals.json`: skill-creator evaluation cases. `evals/trigger-evals.json`: trigger/behavior eval matrix. `evals/run-evals.py` + `aggregate-benchmark.py`: headless real-agent runner and telemetry aggregation (with-skill vs baseline configurations).
-- Repo root `VERSION`: current skill version string (`V0.3.9`).
+- Repo root `VERSION`: current skill version string (`V0.3.10`).

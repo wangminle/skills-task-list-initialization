@@ -134,10 +134,12 @@ class CliMaintenanceTest(CliTestCase):
             self.assertIn("CLAUDE.md", result.stdout)
             claude = (Path(tmp) / "CLAUDE.md").read_text(encoding="utf-8")
             self.assertIn("会话结束任务同步", claude)
+            self.assertIn("## Build 核算", claude)
+            self.assertIn("scripts/build_accounting_cli.py", claude)
             # second run is idempotent
             again = self.run_cli("install-maintenance", "--file", str(target))
             self.assertIn("已安装", again.stdout)
-            self.assertEqual(claude.count("会话结束任务同步"), 1)
+            self.assertEqual((Path(tmp) / "CLAUDE.md").read_text(encoding="utf-8"), claude)
 
     def test_install_maintenance_refuses_invalid_settings_json(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -165,7 +167,42 @@ class CliMaintenanceTest(CliTestCase):
             (Path(tmp) / "CLAUDE.md").write_text("# project\n", encoding="utf-8")
             result = self.run_cli("install-maintenance", "--file", str(target))
             self.assertIn("AGENTS.md", result.stdout)
-            self.assertNotIn("会话结束任务同步", (Path(tmp) / "CLAUDE.md").read_text(encoding="utf-8"))
+            agents = (Path(tmp) / "AGENTS.md").read_text(encoding="utf-8")
+            self.assertTrue(agents.startswith("## 会话结束任务同步\n\nalready here\n"))
+            self.assertIn("## Build 核算", agents)
+            self.assertEqual((Path(tmp) / "CLAUDE.md").read_text(encoding="utf-8"), "# project\n")
+
+    def test_install_build_policy_is_locale_aware_and_dry_run_safe(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "task-list.md"
+            agent = Path(tmp) / "AGENTS.md"
+            self.run_cli("init", "--lang", "en", "--output", str(target))
+            original = b"# Agent rules\r\n\r\n## Session-end Task Sync\r\n\r\nCustom policy.\r\n"
+            agent.write_bytes(original)
+            self.run_cli("install-maintenance", "--file", str(target), "--dry-run")
+            self.assertEqual(agent.read_bytes(), original)
+            self.run_cli("install-maintenance", "--file", str(target))
+            updated = agent.read_bytes()
+            self.assertTrue(updated.startswith(original))
+            self.assertIn(b"## Build Accounting", updated)
+            self.assertIn(b"count --manifest", updated)
+            self.assertIn(b"--actions-json", updated)
+            self.assertFalse((Path(tmp) / ".claude").exists())
+            self.run_cli("install-maintenance", "--file", str(target))
+            self.assertEqual(agent.read_bytes(), updated)
+
+    def test_install_does_not_duplicate_build_policy_in_other_agent_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "task-list.md"
+            claude = Path(tmp) / "CLAUDE.md"
+            agents = Path(tmp) / "AGENTS.md"
+            self.run_cli("init", "--output", str(target))
+            claude.write_text("## 会话结束任务同步\n", encoding="utf-8")
+            policy = "## Build 核算\n\n项目已有独立 Build 规则。\n"
+            agents.write_text(policy, encoding="utf-8")
+            self.run_cli("install-maintenance", "--file", str(target))
+            self.assertNotIn("## Build 核算", claude.read_text(encoding="utf-8"))
+            self.assertEqual(agents.read_text(encoding="utf-8"), policy)
 
     def test_install_maintenance_hook_script_names_actual_agent_file(self):
         # The Stop-hook reminder must reference the file the rule actually lives in.

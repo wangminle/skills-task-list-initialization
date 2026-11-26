@@ -1,13 +1,13 @@
 # Task List Initialization · 任务清单初始化
 
-**Version:** `V0.3.9`
+**Version:** `V0.3.10`
 
 **[English](#english)** | **[中文](#中文)**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-V0.3.9-blue.svg)](VERSION)
+[![Version](https://img.shields.io/badge/version-V0.3.10-blue.svg)](VERSION)
 [![Python](https://img.shields.io/badge/python-3.8%2B-blue.svg)](README.md)
-[![Tests](https://img.shields.io/badge/tests-350%20passing-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/tests-423%20passing-brightgreen.svg)](tests/)
 
 ---
 
@@ -24,6 +24,7 @@ Every project accumulates bugs, features, reviews, tests, docs, and ops work. Th
 - **One standard, four profiles** — `minimal`, `planning`, `extended`, `development`.
 - **Bilingual** — Chinese (Simplified, default) and English task-lists; `init --lang` picks the language, other commands auto-detect it from the file.
 - **CLI tooling** — generate, append, update, validate, summarize, and standardize via `task_list_cli.py`.
+- **Build accounting CLI** — an independent, read-only `build_accounting_cli.py` computes the next Build number from a Git diff under the DOC-041 five-category caliber (code/features, tests/scripts, config, docs, execution actions). It excludes pure moves/renames/formatting, deduplicates repeated actions and identical documents, prints a preview-safe Markdown table or JSON, and never writes the ledger; `--report` writes a copy and `--build-override` preserves the computed and adopted values.
 - **Report-first standardization** — diagnoses before it edits; repairs only with explicit flags.
 - **Safe `add` / `update` / strict `check`** — `add`/`update` auto-check after write (rollback on failure); `--notes-file` / `--from-json` avoid shell escaping; `update --id` patches status/notes/times in place. `check` flags malformed IDs, invalid timestamps, **and preview-breaking markup** (intra-table blank lines outside fenced code, raw flow-breaking HTML including `<iframe>`, unclosed CommonMark code spans). `add` refuses non-standard headers rather than guessing column layout; `escape_cell` wraps blacklisted raw HTML tags as inline code on write without rewriting already-closed double-backtick spans.
 - **Schema variants** — `check`/`standardize` auto-detect dual-date vs the supported single-date schema (`--schema auto|dual|single`). Compatible single-date labels include **`Done Date` / `完成日期`**, **`Found Date` / `发现日期`**, and also historical `Start Date` / `开始日期` / `Plan Date` / `规划日期` for read/append. `add` matches a section's recognized schema and appends the matching column count.
@@ -33,7 +34,7 @@ Every project accumulates bugs, features, reviews, tests, docs, and ops work. Th
 - **Safe pipe escape + intra-table blanks** — `--apply-safe-fixes` can merge/escape unescaped `|` in overwide rows and delete blank lines between table data rows (**not** inside fenced code blocks).
 - **Wiki cross-refs** — `[[BUG-001]]` syntax with dangling-reference detection in `check`.
 - **Archive** — `archive --older-than-days N` moves old completed rows to `task-list-archive-YYYYMM.md`.
-- **Tested** — 350 unit tests covering layered domain/parser/validator/maintenance modules plus init, add, update, list, sections, from-json, notes-file, auto-check rollback (baseline-aware: pre-existing issues don't block writes), check, summary, standardize, archive, install-maintenance (including CLAUDE_PROJECT_DIR Stop-hook path + legacy relative-path upgrade), aliases, reverse aliases, heading-whitespace tolerance, `--fix-only` semantics, maintenance-rule detection (including per-tool claim mismatch, rule duplication, non-portable hook paths, `.claude/` gitignore, idempotent re-runs), schema-variant detection, timestamp validation, invalid-ID detection, non-standard-header rejection, archive ID non-reuse, pipe escape, wiki refs, status suggestions, case-insensitive section resolution, English locale, summary drift four-field comparison, summary caliber policy (auto refuses to write on prefix/section conflicts), check prefix-misplacement warnings, width-anomalous-row exclusion from statistics, dash-as-status rejection, install-maintenance/archive fault-injection rollback, eval-meta placeholder guards, rate precision cap, time-reverse detection, ID-order regression detection, duplicate-record detection, Codex hook path validation, section-order recommendations, and **preview-safety** (intra-table blanks, fenced-code exclusion, per-cell-matched raw HTML including iframe, CommonMark backtick pairing, delimiter-row adjacency/width), by-prefix omission of empty custom sections, report-path identity refusal (fleet/standardize `--report` vs an input ledger), concurrent shared-archive locking, pipe-escaped summary category titles, overwide-row ID registration, empty-summary completeness gate (a summary reduced to its header and delimiter fails `check` naming the missing category). Heading scans on write/migrate/check skip fenced examples; mixed dual+single files pass `--schema auto`.
+- **Tested** — 423 unit tests covering layered domain/parser/validator/maintenance modules plus init, add, update, list, sections, from-json, notes-file, auto-check rollback (baseline-aware: pre-existing issues don't block writes), check, summary, standardize, archive, install-maintenance (including CLAUDE_PROJECT_DIR Stop-hook path + legacy relative-path upgrade), aliases, reverse aliases, heading-whitespace tolerance, `--fix-only` semantics, maintenance-rule detection (including per-tool claim mismatch, rule duplication, non-portable hook paths, `.claude/` gitignore, idempotent re-runs), schema-variant detection, timestamp validation, invalid-ID detection, non-standard-header rejection, archive ID non-reuse, pipe escape, wiki refs, status suggestions, case-insensitive section resolution, English locale, summary drift four-field comparison, summary caliber policy (auto refuses to write on prefix/section conflicts), check prefix-misplacement warnings, width-anomalous-row exclusion from statistics, dash-as-status rejection, install-maintenance/archive fault-injection rollback, eval-meta placeholder guards, rate precision cap, time-reverse detection, ID-order regression detection, duplicate-record detection, Codex hook path validation, section-order recommendations, and **preview-safety** (intra-table blanks, fenced-code exclusion, per-cell-matched raw HTML including iframe, CommonMark backtick pairing, delimiter-row adjacency/width), by-prefix omission of empty custom sections, report-path identity refusal (fleet/standardize `--report` vs an input ledger), concurrent shared-archive locking, pipe-escaped summary category titles, overwide-row ID registration, empty-summary completeness gate (a summary reduced to its header and delimiter fails `check` naming the missing category). Heading scans on write/migrate/check skip fenced examples; mixed dual+single files pass `--schema auto`.
 
 ### The Task List Standard
 
@@ -96,7 +97,7 @@ Bug completion uses `Fixed`; non-bug completion uses `Done`. Prefer `Todo` for g
 | `summary` | Count records by section; `--write` rewrites the summary table under the default `auto` policy — refuses to write when prefix/section calibers conflict (see note below) |
 | `standardize` | Diagnose and optionally repair |
 | `archive` | Move old completed rows to an archive file |
-| `install-maintenance` | Install session-end sync rule (opt-in; `--with-hook` for Stop hook — requires bash on PATH) |
+| `install-maintenance` | Install session-end sync and Build accounting policies (opt-in; `--with-hook` for Stop hook — requires bash on PATH) |
 | `fleet` | Batch-inspect every `task-list.md` under a root directory (`--exclude` globs, `--apply-safe-fixes`, `--format json`, `--report`; exit 1 if any file fails or the scan is incomplete; exit 2 if the root is missing or the report cannot be written) |
 
 ```bash
@@ -170,39 +171,57 @@ Every report also includes a **maintenance-rule status** section that detects wh
 
 A project may legitimately keep a **compatible single-date schema** (`Done Date` / `完成日期`, `Found Date` / `发现日期`, or historical `Start Date` / `Plan Date`; 6-col, or 8-col development). `check`/`standardize` auto-detect and validate that shape (override with `--schema single|dual`). `--migrate-schema` upgrades losslessly-migrateable headers only: `Found Date` → Found (day precision kept, Done = `-`); `Done Date` → Done (Found = `-`); `Start Date` / `Plan Date` are refused with an explicit unmappable message and the file is left unchanged. When duplicate IDs are detected, the report recommends adding `ADJ-` records to document the old→new ID mapping rather than silently renumbering. When `--migrate-schema` hits a data row whose cell count doesn't match the header (almost always an unescaped literal `|` in a cell), it leaves the row untouched and surfaces a `migrate_warnings` list in `--fix-only` and `--format json` output instead of silently undercounting.
 
+### Build Accounting
+
+Projects whose version string embeds a cumulative Build number can compute the next number from a Git diff with the independent, read-only `build_accounting_cli.py` (DOC-041 caliber):
+
+```bash
+BUILD_CLI=skills/task-list-initialization/scripts/build_accounting_cli.py
+RUN=$(date +%Y%m%d-%H%M%S)
+python3 "$BUILD_CLI" count --repo . --baseline 8f0a0cd --target 37ca88a
+python3 "$BUILD_CLI" scan --repo . --output "/tmp/build-manifest-$RUN.json"
+python3 "$BUILD_CLI" count --repo . --manifest "/tmp/build-manifest-$RUN.json" \
+  --report "/tmp/build-report-$RUN.md"
+```
+
+Five categories, one point per independent semantic unit: code/features, tests/scripts, config, docs, and important execution actions. Without `--target`, the CLI scans the working tree. In two-stage mode, review the candidates before `count`; only catalogued processes with completed status and evidence count (`--config` plus `manifest.actions` or `--actions-json`). Use a fresh output path for each run: `--output` and `--report` create new files and refuse to overwrite anything, including Git-ignored files. Review unresolved candidates and record the confirmed result with `task_list_cli.py add/update`. `--build-override N --build-override-reason "..."` keeps both computed and adopted values. See `references/build-accounting.md` for the rules and schemas.
+
 ### Testing
 
 ```bash
 python3 -m unittest discover -s tests/scripts -p 'test_*.py'
 ```
 
-350 tests, all passing.
+423 tests. Optional YAML and Vitest coverage requires PyYAML and Node.js with TypeScript, respectively.
 
 ### Project Structure
 
 ```
 skills-task-list-initialization/
-├── VERSION                                   # V0.3.9
+├── VERSION                                   # V0.3.10
 ├── skills/task-list-initialization/
 │   ├── SKILL.md                              # Skill definition
 │   ├── evals/
 │   │   ├── evals.json                        # Task-execution eval cases (fixtures wired)
-│   │   ├── trigger-evals.json                # Trigger/behavior eval matrix (14 cases)
+│   │   ├── trigger-evals.json                # Trigger/behavior eval matrix (15 cases)
 │   │   ├── run-evals.py                      # Headless real-agent eval runner
 │   │   ├── aggregate-benchmark.py            # Run-telemetry aggregation (benchmark.json)
 │   │   └── fixtures/                         # Eval precondition fixtures
 │   ├── references/
 │   │   ├── task-list-standard.md             # Recommended field/schema standard
 │   │   ├── cli-reference.md                  # Full CLI commands, flags, rollback/caliber semantics
+│   │   ├── build-accounting.md               # Build accounting rules, config and manifest schemas
 │   │   ├── task-list-template.md             # Canonical templates
 │   │   └── maintenance-rule.md               # Session-end sync rule + Stop hook template
 │   └── scripts/
 │       ├── task_list_cli.py                  # CLI entry (re-exports public_api)
-│       └── _tasklist/                        # Implementation package (cli/parser/validator/locales/public_api/…)
+│       ├── build_accounting_cli.py           # Independent Build accounting CLI (read-only)
+│       ├── _tasklist/                        # Implementation package (cli/parser/validator/locales/public_api/…)
+│       └── _buildacc/                        # Build accounting implementation (config/gitio/pyfuncs/counters/report)
 ├── tests/
 │   └── scripts/                               # Test suite (all test_*.py + shared helpers)
 │       ├── helpers.py                         # Shared CLI test helpers
-│       └── test_*.py                          # Unit tests (350)
+│       └── test_*.py                          # Unit tests (423)
 ├── LICENSE                                   # MIT
 └── README.md
 ```
@@ -212,6 +231,16 @@ skills-task-list-initialization/
 [MIT](LICENSE) © 2026 fenix-wangminle.
 
 ### Changelog
+
+#### V0.3.10
+
+- DEV-034 / DOC-041: independent five-category Build accounting — a read-only `build_accounting_cli.py` computes a cumulative Build number from Git snapshots (code/features, tests/scripts, config, docs, and evidenced execution actions), one point per independent semantic unit; pure moves/renames/formatting, duplicate copies, the ledger and lock files, and repeated actions do not score. Markdown, JSON and text reports keep computed and adopted values separate. Earlier calibration figures are historical, not expected totals for the current rules.
+- DEV-035: two-stage `scan` → manifest review → `count` — fixed baseline/target SHAs, scope and rule fingerprints, per-item evidence, `config_groups`/`doc_groups`, single-file config `splits`, and hard validation of catalogued actions (process ID, completed status, evidence); a manifest whose snapshot or rules changed is rejected.
+- DEV-036: `install-maintenance` also installs the Build accounting policy in the task-list's language alongside the session-end sync rule — idempotent across `CLAUDE.md`/`AGENTS.md`, preserves existing bytes, and never makes Build accounting a Stop-hook task.
+- DEV-037: Vitest test definitions are counted per definition via a packaged TypeScript AST (no test execution, no project config) — suites, aliases, and `.each` definitions included; data-only `.each` edits, unparsable files, and dynamic cases stay uncounted.
+- BUG-113–BUG-126: fourteen accounting defects fixed — reports/manifests never overwrite Git-ignored ledgers or version files (path aliases included); accounting no longer refreshes `.git/index`; property getter/setter symbols stay separate; JavaScript significant newlines count; directory→file replacement, renamed registries, and invalid function regexes (exit 2, no traceback) behave per contract; unchanged document copies deduplicate across line endings; feature IDs cannot break the Markdown table; Python 3.8/3.9 run the new tests; rename + body change counts once; negative Build values are rejected.
+- DOC-042: Build accounting docs synced — the entry docstring lists all five categories, `SKILL.md` triggers on Build-number requests and the trigger matrix covers them, README examples use per-run output paths (the CLI never overwrites), and the report docstring matches the Markdown item-evidence section.
+- Tests: 423 unit tests; optional YAML and Vitest cases skip when PyYAML or Node.js with TypeScript is unavailable.
 
 #### V0.3.9
 
@@ -325,6 +354,7 @@ skills-task-list-initialization/
 - **一套标准、四种模板**——`minimal`、`planning`、`extended`、`development`。
 - **中英双语**——中文（简体，默认）与英文 task-list；`init --lang` 选择语言，其余命令按文件自动检测。
 - **命令行工具**——通过 `task_list_cli.py` 完成生成、追加、更新、校验、统计与标准化。
+- **Build 核算 CLI**——独立的只读 `build_accounting_cli.py` 按 DOC-041 五类口径（代码与功能、测试与脚本、配置、文档、重要执行动作）从 Git 差异计算下一个 Build 号。纯搬迁/重命名/纯格式排除，重复执行动作与同内容文档去重，输出 preview-safe Markdown 表或 JSON，且不写台账；`--report` 写副本，`--build-override` 同时保留计算值与采用理由。
 - **先诊断后修复**——默认只生成报告，必须显式开启参数才会改写文件。
 - **安全 add / update / 严格 check**——`add`/`update` 写后自动校验（新引入的问题回滚；存量问题保留写入并在 stderr 提示）；`--notes-file` / `--from-json` 避开 shell 转义；`update --id` 就地改状态/备注/时间。`check` 检出非法 ID、非法时间戳，以及**预览损坏写法**（表内空行且跳过围栏代码、按单元格匹配的裸 HTML、未按 CommonMark 闭合的反引号）。`add` 拒绝非标准表头而非猜测列布局；写入时把黑名单裸 HTML 标签包进行内代码，且不改写已闭合的双反引号 span。
 - **schema 变体**——`check`/`standardize` 自动识别双日期与受支持的单日期 schema（`--schema auto|dual|single`）。兼容的单日期标签包括 **`完成日期` / `Done Date`**、**`发现日期` / `Found Date`**，以及历史的 `开始日期` / `规划日期`（可读可追加）。`add` 按分区已识别的 schema 追加对应列数。
@@ -334,7 +364,7 @@ skills-task-list-initialization/
 - **自动转义 `|` 与表内空行**——`--apply-safe-fixes` 可合并并转义导致列数错乱的未转义 `|`，并删除数据行之间的空行（**不改围栏代码块**）。
 - **条目互引**——`[[BUG-001]]` 语法，`check` 检测悬空引用。
 - **归档**——`archive --older-than-days N` 将旧的已完成记录移到 `task-list-archive-YYYYMM.md`。
-- **经过测试**——350 个单元测试，覆盖分层 domain/parser/validator/maintenance 模块以及 init、add、update、list、sections、from-json、notes-file、写后校验回滚（基线感知：存量问题不阻断写入）、check、summary、standardize、archive、install-maintenance（含 `CLAUDE_PROJECT_DIR` Stop hook 路径与旧相对路径升级）、分区别名与反向别名、标题空白容错、`--fix-only` 语义、维护规则声明一致性（按工具拆分、规则双写、非便携 hook、`.claude/` gitignore）与跨文件幂等、schema 变体检测、时间戳校验、非法 ID 检出、非标准表头拒绝、归档后 ID 不复用、管道符转义、互引检测、状态建议映射、分区大小写不敏感解析与英文 locale、摘要漂移四字段比较、摘要双口径策略（前缀/分区冲突时 auto 拒绝写入）、check 前缀错位警告、列宽异常行统计排除、`状态=-` 拒绝、install-maintenance/archive 故障注入回滚、evals 元数据占位符守卫、完成率精度上限、时间倒置检测（写入门禁+check 行级存量警告）、ID 行序回退检测、重复记录检测、Codex hook 路径校验、章节顺序建议，以及**预览安全**（表内空行、围栏代码排除、按单元格匹配的裸 HTML、CommonMark 反引号配对、分隔行邻接与列宽），by-prefix 空自定义节省略、报告路径身份拒绝（fleet/standardize `--report` 与输入台账为同一文件即拒绝）、共享归档并发锁、摘要分类标题管道转义、宽行 ID 登记、空摘要完整性门禁（只剩表头与分隔行的摘要会被 `check` 点名缺失分类）。写入/迁移/check 的标题扫描会跳过围栏内示例；混合 dual+single 文件在 `--schema auto` 下通过。
+- **经过测试**——423 个单元测试，覆盖分层 domain/parser/validator/maintenance 模块以及 init、add、update、list、sections、from-json、notes-file、写后校验回滚（基线感知：存量问题不阻断写入）、check、summary、standardize、archive、install-maintenance（含 `CLAUDE_PROJECT_DIR` Stop hook 路径与旧相对路径升级）、分区别名与反向别名、标题空白容错、`--fix-only` 语义、维护规则声明一致性（按工具拆分、规则双写、非便携 hook、`.claude/` gitignore）与跨文件幂等、schema 变体检测、时间戳校验、非法 ID 检出、非标准表头拒绝、归档后 ID 不复用、管道符转义、互引检测、状态建议映射、分区大小写不敏感解析与英文 locale、摘要漂移四字段比较、摘要双口径策略（前缀/分区冲突时 auto 拒绝写入）、check 前缀错位警告、列宽异常行统计排除、`状态=-` 拒绝、install-maintenance/archive 故障注入回滚、evals 元数据占位符守卫、完成率精度上限、时间倒置检测（写入门禁+check 行级存量警告）、ID 行序回退检测、重复记录检测、Codex hook 路径校验、章节顺序建议，以及**预览安全**（表内空行、围栏代码排除、按单元格匹配的裸 HTML、CommonMark 反引号配对、分隔行邻接与列宽），by-prefix 空自定义节省略、报告路径身份拒绝（fleet/standardize `--report` 与输入台账为同一文件即拒绝）、共享归档并发锁、摘要分类标题管道转义、宽行 ID 登记、空摘要完整性门禁（只剩表头与分隔行的摘要会被 `check` 点名缺失分类）。写入/迁移/check 的标题扫描会跳过围栏内示例；混合 dual+single 文件在 `--schema auto` 下通过。
 
 ### 任务清单标准
 
@@ -395,7 +425,7 @@ Bug 完成态用 `已修复`，非 Bug 完成态用 `已完成`。通用未完�
 | `summary` | 按物理分区统计；`--write` 默认 `auto` 口径，前缀/分区口径冲突时拒绝写入（见下方口径说明） |
 | `standardize` | 诊断并可选修复 |
 | `archive` | 将旧已完成记录移到归档文件 |
-| `install-maintenance` | 安装会话结束同步规则（可选；`--with-hook` 装 Stop hook——需 PATH 上有 bash） |
+| `install-maintenance` | 安装会话结束同步及 Build 核算规则（可选；`--with-hook` 装 Stop hook——需 PATH 上有 bash） |
 | `fleet` | 批量巡检根目录下所有 `task-list.md`（`--exclude` glob、`--apply-safe-fixes`、`--format json`、`--report`；任一文件失败或扫描不完整时退出码为 1；根目录不存在或报告写不进去时为 2） |
 
 ```bash
@@ -469,39 +499,57 @@ python3 "$SKILL_CLI" standardize \
 
 项目可以合法保留**兼容的单日期 schema**（`完成日期` / `发现日期`，以及历史的 `开始日期` / `规划日期`；6 列，或 8 列开发扩展）。`check`/`standardize` 自动识别并按此校验（可用 `--schema single|dual` 覆盖）。`--migrate-schema` 仅升级可无损迁移的表头：`发现日期` → 仅发现时间（保持日精度，完成时间=`-`）；`完成日期` → 仅完成时间（发现时间=`-`）；`开始日期` / `规划日期` 拒绝并给出「无法映射」说明，文件不变。检测到重复 ID 时，报告会建议新增 `ADJ-` 记录说明旧号→新号映射，而非静默重编号。`--migrate-schema` 遇到列数与表头不符的数据行（几乎总是单元格里未转义的 `|`）时，会保留原行并在 `--fix-only` / `--format json` 输出中以 `migrate_warnings` 列出，不再静默漏报。
 
+### Build 核算
+
+版本串中带累计 Build 号的项目，可用独立的只读 `build_accounting_cli.py` 从 Git 差异计算下一个 Build 号（DOC-041 口径）：
+
+```bash
+BUILD_CLI=skills/task-list-initialization/scripts/build_accounting_cli.py
+RUN=$(date +%Y%m%d-%H%M%S)
+python3 "$BUILD_CLI" count --repo . --baseline 8f0a0cd --target 37ca88a
+python3 "$BUILD_CLI" scan --repo . --output "/tmp/build-manifest-$RUN.json"
+python3 "$BUILD_CLI" count --repo . --manifest "/tmp/build-manifest-$RUN.json" \
+  --report "/tmp/build-report-$RUN.md"
+```
+
+五类独立计分项各计 1：代码与功能、测试与脚本、配置、文档、重要执行动作。不传 `--target` 时核算工作区；两阶段模式先核对候选再汇总。每次核算使用新的输出路径：`--output` 与 `--report` 只新建文件，拒绝覆盖任何现有文件（含 Git 忽略文件）。动作必须是项目目录内已完成且有证据的工序（`--config` 配合 `manifest.actions` 或 `--actions-json`）。核对待确认项后，用 `task_list_cli.py add/update` 记账；`--build-override N --build-override-reason "..."` 同时保留计算值与采用值。规则及两种输入的 schema 见 `references/build-accounting.md`。
+
 ### 测试
 
 ```bash
 python3 -m unittest discover -s tests/scripts -p 'test_*.py'
 ```
 
-350 个测试，全部通过。
+共 423 个测试。未安装相应依赖时，跳过 PyYAML 和 Node.js／TypeScript 的可选解析测试。
 
 ### 项目结构
 
 ```
 skills-task-list-initialization/
-├── VERSION                                   # V0.3.9
+├── VERSION                                   # V0.3.10
 ├── skills/task-list-initialization/
 │   ├── SKILL.md                              # 技能定义
 │   ├── evals/
 │   │   ├── evals.json                        # 任务执行评测用例（fixtures 已挂接）
-│   │   ├── trigger-evals.json                # 触发/行为评测矩阵（14 例）
+│   │   ├── trigger-evals.json                # 触发/行为评测矩阵（15 例）
 │   │   ├── run-evals.py                      # 无头真实 agent 评测运行器
 │   │   ├── aggregate-benchmark.py            # 运行遥测汇总（benchmark.json）
 │   │   └── fixtures/                         # 评测前置夹具
 │   ├── references/
 │   │   ├── task-list-standard.md             # 推荐字段 / schema 标准
 │   │   ├── cli-reference.md                  # CLI 完整命令、旗标与回滚/口径语义
+│   │   ├── build-accounting.md               # Build 核算规则、配置与清单 schema
 │   │   ├── task-list-template.md             # 标准模板
 │   │   └── maintenance-rule.md               # 会话末同步规则 + Stop hook 模板
 │   └── scripts/
 │       ├── task_list_cli.py                  # CLI 入口（再导出）
-│       └── _tasklist/                        # 实现包（cli/parser/validator/locales/…）
+│       ├── build_accounting_cli.py           # 独立 Build 核算 CLI（只读）
+│       ├── _tasklist/                        # 实现包（cli/parser/validator/locales/…）
+│       └── _buildacc/                        # Build 核算实现（config/gitio/pyfuncs/counters/report）
 ├── tests/
 │   └── scripts/                               # 测试套件（全部 test_*.py 与公共助手）
 │       ├── helpers.py                         # 测试公共助手
-│       └── test_*.py                          # 单元测试（350）
+│       └── test_*.py                          # 单元测试（423）
 ├── LICENSE                                   # MIT
 └── README.md
 ```
@@ -511,6 +559,16 @@ skills-task-list-initialization/
 [MIT](LICENSE) © 2026 fenix-wangminle。
 
 ### 更新日志
+
+#### V0.3.10
+
+- DEV-034 / DOC-041：独立五类 Build 核算——只读 `build_accounting_cli.py` 从 Git 快照计算累计 Build 号（代码与功能、测试与脚本、配置、文档、有证据的执行动作），每个独立语义单位计 1；纯搬迁/重命名/纯格式、重复副本、台账与锁文件、同一动作重跑均不计分。Markdown、JSON 与文本报告区分计算值和采用值。早期校准结果仅作历史记录，不是现行规则的预期计数。
+- DEV-035：两阶段 `scan` → 清单确认 → `count`——固定基线/目标 SHA、范围与规则指纹、逐项证据、`config_groups`/`doc_groups`、单文件配置 `splits`，以及项目工序的硬校验（工序 ID、完成状态、证据）；快照或规则变化后的清单会被拒绝。
+- DEV-036：`install-maintenance` 按台账语言在会话结束同步规则之外同时安装 Build 核算规则——跨 `CLAUDE.md`/`AGENTS.md` 幂等、保留原文件字节，且不把 Build 核算变成 Stop hook 任务。
+- DEV-037：Vitest 用例按定义计数（内置 TypeScript AST，不执行测试、不加载项目配置）——含套件、别名与 `.each` 定义；仅改 `.each` 数据、解析失败和动态用例不计分。
+- BUG-113～BUG-126：修复核算路径 14 项缺陷——报告/清单不再覆盖 Git 忽略的台账或版本文件（含路径别名）；核算不再刷新 `.git/index`；属性 getter/setter 分符号；JavaScript 有效换行计分；目录被普通文件替换、登记表改名、非法函数正则（退出 2、无 traceback）均按契约处理；未改动文档副本跨换行符去重；功能编号不再破坏 Markdown 表；Python 3.8/3.9 可运行新增测试；改名加改体计 1 次；负数 Build 被拒绝。
+- DOC-042：Build 核算文档同步——入口 docstring 补齐五类，`SKILL.md` 触发描述与触发评测覆盖 Build 号请求，README 示例改用每次运行的新输出路径（CLI 从不覆盖），报告实现 docstring 与「逐项依据」一致。
+- 测试：423 个单元测试；未安装 PyYAML 或 Node.js＋TypeScript 时跳过对应可选用例。
 
 #### V0.3.9
 

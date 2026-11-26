@@ -60,7 +60,37 @@ Before each session ends, if this session involved completing work — including
 If this session completed no work, do nothing and say nothing. If a `Stop` hook is configured in `.claude/settings.json`, that hook guarantees one trigger per session; **without a hook, the agent must run this sync on its own before ending** (do not claim a Stop-hook guarantee when none is installed).
 ```
 
-## 3.（可选）保证层：Stop hook · Optional guarantee
+## 3. Build 核算规则 · Build Accounting Policy
+
+项目执行 `install-maintenance` 时也安装对应语言的 Build 核算段。已有任务同步规则时，重跑只追加缺失段，不覆盖项目约定；两份 agent 文件已有任一份的 Build 段时不重复安装。这不是 Stop hook 的触发任务。
+
+Project-level `install-maintenance` also installs this Build accounting policy in the matching language. Re-running adds only missing policy and preserves existing project instructions; if either agent file already has the Build section, do not duplicate it. This is not a Stop-hook task.
+
+### 中文 · Chinese
+
+```markdown
+## Build 核算
+
+当用户要求计算 Build，或准备为本次改动确定提交／发布的 Build 号时，先调用 task-list-initialization skill 的 `scripts/build_accounting_cli.py`，不要只靠手算。将 `SKILL_DIR` 指向当前已加载的 skill 目录，在项目根目录运行 `python3 "$SKILL_DIR/scripts/build_accounting_cli.py" --repo .`；有项目规则时加 `--config build-accounting.json`（核算工作区时不要配置固定目标提交）。默认对比 HEAD 与工作区，含暂存、未暂存及未跟踪改动；基线提交标题没有 Build 号时，先确认基线再传 `--baseline-build`，不要猜。无须每次会话结束都算。
+
+按 DOC-041 核算：实质变更的函数、方法或独立模块功能；用例定义、夹具及独立脚本；独立配置；每份实质变更的文档；有证据的已完成重要动作，各计 1。实质删除按项目口径处理。不按参数化运行次数或文档段落计；同一工作项的同步副本不重复计；台账、锁文件、纯搬迁／重命名及纯格式改动不计。
+
+快算有待核对项时，用 `scan` 导出候选，先核对归类、漏项和去重，再用 `count --manifest` 汇总；有影响最终数且无法判断的项再询问用户。测试、检查等动作只接受项目目录内已完成且有证据的工序，使用 `--actions-json` 或清单的 `actions`，同一工序重跑不加分。核算命令不写台账；用原台账 CLI 记录已确认的结果。
+```
+
+### English
+
+```markdown
+## Build Accounting
+
+When the user asks for a Build number, or a commit/release needs one, call the task-list-initialization skill's `scripts/build_accounting_cli.py` instead of relying on a manual count. Set `SKILL_DIR` to the loaded skill directory and run `python3 "$SKILL_DIR/scripts/build_accounting_cli.py" --repo .` from the project root. Pass `--config build-accounting.json` if the project has rules (leave the target commit unset for worktree accounting). The default compares HEAD to the worktree, including staged, unstaged, and untracked changes. If the baseline subject has no Build number, confirm it before passing `--baseline-build`; do not guess. Do not run this on every session end.
+
+Apply DOC-041: count one per substantive function, method, or independent module feature; test definition, fixture or independent script; independent setting; substantively changed document; or completed, evidenced process. Follow project rules for substantive deletions. Do not count parameterized runs, document sections, duplicate copies of the same work, the ledger, lock files, or pure moves, renames, or formatting.
+
+If the quick report has unresolved items, export candidates with `scan`, review classification, omissions, and duplicates, then run `count --manifest`. Ask the user only about ambiguities that affect the final number. For tests, reviews, and other actions, use `--actions-json` or manifest `actions` with a catalogued process, completion status, and evidence; reruns of the same process count once. The accounting CLI never writes the ledger; record confirmed results using the existing ledger CLI.
+```
+
+## 4.（可选）保证层：Stop hook · Optional guarantee
 
 规则只是「策略」，靠 agent 自觉；要做到「每次会话末必触发」，追加一个 `Stop` hook。是否安装由用户决定（默认不装）。The rule is only a "policy" relying on the agent; to force a trigger every session end, add a `Stop` hook. Installation is opt-in (off by default).
 
@@ -113,11 +143,11 @@ touch "$guard"
 - `settings.json` / hook 通常需**重启会话**才生效；安装后告知用户开新会话实测。`settings.json` / hook usually need a session restart; tell the user to start a new session to test.
 - **解释器回退**：脚本先探测 `python3 -c 'import sys'`，失败则用 `python`。Windows 上 `python3` 常是微软商店跳转桩（exit 非零、无输出），若硬编码 `python3`，hook 会静默失效且 `session_id` 守卫退化为全局 `default`。Interpreter fallback: probe `python3` first, fall back to `python` — on Windows `python3` is often the Microsoft Store stub, and hardcoding it silently disables the hook and degrades the per-session guard to a global `default`.
 
-## 4. 安装时的注意 · Install notes
+## 5. 安装时的注意 · Install notes
 
 - **opt-in**：默认不安装；仅当用户明确表示「希望未来 agent 维护 task-list」时才做。Off by default; install only when the user clearly wants future agents to maintain the task-list.
 - **语言一致**：规则正文与 hook `reason` 的语言必须与 `task-list.md` 一致（由 `init --lang` 决定）。Match the language of the rule text and hook `reason` to the `task-list.md` (decided by `init --lang`).
 - **记录规范**：写入 `task-list.md` 时遵循 `task-list-standard.md`（只追加、ID 不复用含归档、8 个动作枚举、`YYYY-MM-DD HH:MM` 时间、未完成填 `-`），优先用 CLI `add`/`update` 并跑 `check` 校验。`check` 是预览门禁：表内空行、裸 HTML 标签、未按 CommonMark 闭合的反引号必须失败；围栏代码不当表格。手改 md 后也必须再跑 `check`。Follow `task-list-standard.md` when writing (append-only, IDs never reused including archives, 8-action enum, `YYYY-MM-DD HH:MM` times, `-` for incomplete); prefer CLI `add`/`update` then `check`. `check` is the preview gate (intra-table blanks, raw HTML, unclosed CommonMark code spans; fenced examples are not tables). Re-run `check` after any hand edit.
 - **告知用户**：安装完成后，在回复中说明写入了哪个文件、用了哪种语言、是否装了 hook、需要重启会话生效。After install, tell the user which file was written, in which language, whether the hook was added, and that a restart is needed.
-- **与 standardize 检测同源**：规则正文与 hook 脚本由 `scripts/_tasklist/maintenance.py` 生成；本文件中的围栏内容必须与代码常量逐字一致。检测标记为中文标题片段 `会话结束任务同步`、英文 `Session-end Task Sync`、hook 脚本名 `tasklist_sync_reminder.sh`。若必须改标题或脚本名，同步更新 `MAINTENANCE_RULE_MARKER` / `MAINTENANCE_RULE_MARKER_EN` / `TASKLIST_HOOK_MARKER`。
+- **与 standardize 检测同源**：规则正文、Build 核算规则与 hook 脚本由 `scripts/_tasklist/maintenance.py` 生成；本文件中的围栏内容必须与代码常量逐字一致。安装幂等标记为中文标题片段 `会话结束任务同步` / `## Build 核算`、英文 `Session-end Task Sync` / `## Build Accounting`，以及 hook 脚本名 `tasklist_sync_reminder.sh`；`standardize` 只检测会话结束同步规则与 hook，Build 核算规则由安装器幂等判断。若必须改标题或脚本名，同步更新 `MAINTENANCE_RULE_MARKER` / `MAINTENANCE_RULE_MARKER_EN` / `BUILD_POLICY_HEADING_ZH` / `BUILD_POLICY_HEADING_EN` / `TASKLIST_HOOK_MARKER`。
 - **声明 vs 实际**：若 agent 文件写了「由 Stop hook / settings.json 保证触发」但实际未装**对应工具**的有效 hook，`standardize` 会标「声明与实际不一致」（Claude hook 不能顶替 Codex 声明）。规则双写、未使用 `${CLAUDE_PROJECT_DIR}` 的 hook、`.gitignore` 忽略整个 `.claude/` 也会告警。第 2 步规则正文已改为「有 hook 则保证 / 无 hook 则自觉」；旧项目若仍用强保证措辞，请补装 hook 或改写声明。

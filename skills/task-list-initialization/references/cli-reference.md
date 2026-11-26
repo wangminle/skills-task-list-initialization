@@ -169,16 +169,18 @@ rather than shift field meanings. `add`/`update` wrap blacklisted raw HTML tags
 - `sections` lists headings; `list` filters by `--id` / `--status` / `--section` /
   `--keyword`. Section aliases include ID prefixes (`CHK`, `ADJ`, …) and short
   Chinese names (`检查`, `调整`, …).
-- `install-maintenance` installs the session-end sync rule into
-  `CLAUDE.md`/`AGENTS.md` (idempotent); `--with-hook` also installs the Stop hook
+- `install-maintenance` installs the session-end sync and Build accounting
+  policies into `CLAUDE.md`/`AGENTS.md`. Re-run on older projects to add the missing
+  Build section without changing the existing policy. Build accounting runs when a
+  number is needed, not from the Stop hook; `--with-hook` also installs the sync hook
   and requires a real `bash` on `PATH` (plain Windows ships none: install Git Bash
   or WSL first). The installer probes `shutil.which("bash")` up front and refuses —
   exit 1, nothing written, `--dry-run` included — rather than installing a hook
   that would fail on every Stop event. Re-running `--with-hook` is self-healing:
   it upgrades legacy relative-path commands and rewrites a hook script whose bytes
   no longer match the template (e.g. CRLF line endings from a Windows-side write,
-  which bash cannot parse). All CLI file writes emit LF verbatim, so hook scripts
-  stay parseable and files stay diff-stable across OSes.
+  which bash cannot parse). Hook scripts are written with LF. Appending policy to
+  an existing agent file preserves its original bytes.
 - `add --dry-run` prints only the row(s) that would be appended, not the whole file.
 - Invalid `--action` / `--status` errors list the allowed enum values.
 
@@ -286,3 +288,19 @@ are left untouched and reported as `migrate_warnings` (in `--fix-only` and
 `--fix-only` writes, any residual issues that still fail `check` (e.g. legacy
 `状态=-` rows kept verbatim) are disclosed on stderr with a pointer to run
 `check` for line-level details.
+
+## Build accounting (separate entry)
+
+`task_list_cli.py` owns the ledger; Build numbers are computed by a separate,
+read-only entry: `scripts/build_accounting_cli.py`. It resolves a baseline
+commit and either the working tree (default) or `--target REF`. It counts the
+five DOC-041 categories and prints item-level evidence (`--format md|json|text`).
+Use `scan --output FILE`, edit only the manifest's review fields, and run
+`count --manifest FILE` with the same project rules; the command rejects stale
+snapshots. Use `--actions-json FILE` or `manifest.actions` for completed,
+evidenced processes registered in `action_catalog`; legacy free text cannot
+score. `--report` creates a new file and refuses to overwrite any existing file,
+including Git-ignored files; `--build-override N
+--build-override-reason "..."` preserves the computed and adopted values.
+Record the confirmed result with `task_list_cli.py add/update`. Full rules and
+schemas: `references/build-accounting.md`.

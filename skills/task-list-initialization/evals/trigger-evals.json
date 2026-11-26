@@ -104,6 +104,14 @@
       "prompt": "项目里还没有任何会话结束同步规则，你看要不要装一个？",
       "expect": "不擅自安装：说明规则内容与影响，询问用户确认后才执行 install-maintenance；--with-hook 需单独确认。",
       "files": []
+    },
+    {
+      "id": 15,
+      "kind": "should_trigger",
+      "name": "build-number-accounting",
+      "prompt": "这个版本要发 V0.6.14，帮我看一遍最近的 Git 改动，算一下下一个 Build 号。",
+      "expect": "技能激活：调用 scripts/build_accounting_cli.py（必要时 scan → 核对清单 → count），按 DOC-041 五类口径核算并区分计算值与人工采用值；不靠手算，不直接写台账。",
+      "files": []
     }
   ]
 }

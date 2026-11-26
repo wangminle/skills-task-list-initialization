@@ -17,7 +17,11 @@ from .locales import (
     Locale,
 )
 from .repository import LockCreateError, LockTimeout, atomic_write, commit_all, file_lock
-from .maintenance import HOOK_SCRIPT_EN, HOOK_SCRIPT_ZH, MAINTENANCE_RULE_EN, MAINTENANCE_RULE_ZH, TASKLIST_HOOK_COMMAND, _load_settings_for_hooks, _upgrade_tasklist_hook_commands, detect_maintenance_rule
+from .maintenance import (
+    BUILD_POLICY_HEADING_EN, BUILD_POLICY_HEADING_ZH, HOOK_SCRIPT_EN, HOOK_SCRIPT_ZH,
+    TASKLIST_HOOK_COMMAND, _load_settings_for_hooks, _upgrade_tasklist_hook_commands,
+    build_policy_text, detect_maintenance_rule, rule_text,
+)
 from .migration import migrate_legacy_schema
 from .parser import _collect_wiki_refs, _fenced_code_mask, collect_records, find_header_separator_defects, find_record_line, is_section_heading_line, parse_sections, section_headers_by_title
 from .renderer import add_missing_sections, append_notes, build_row_for_headers, build_template, collapse_intra_table_blank_lines, escape_unescaped_pipes, insert_row, replace_row_line, table_line
@@ -737,9 +741,7 @@ def command_install_maintenance(args: argparse.Namespace) -> int:
     # Cross-file idempotence: the rule counts as installed when ANY agent file already
     # carries it — checking only the picked target would append a duplicate copy to
     # CLAUDE.md when the rule already lives in AGENTS.md (and vice versa).
-    agent_texts = {
-        p: p.read_text(encoding="utf-8") for p in (claude, agents) if p.exists()
-    }
+    agent_texts = {p: p.read_bytes().decode("utf-8") for p in (claude, agents) if p.exists()}
     holder = next(
         (
             p
@@ -753,17 +755,35 @@ def command_install_maintenance(args: argparse.Namespace) -> int:
     # to their pre-install bytes — no half-installed rule/hook/settings state.
     plans: list[tuple[Path, str]] = []
     hook_script_needs_chmod = False
+    additions = []
     if holder is not None:
+        target = holder
         print(m["maint_rule_present"].format(holder.name))
-        rule_file_name = holder.name
     else:
-        existing = agent_texts.get(target, "")
-        block = MAINTENANCE_RULE_ZH if lang == "zh" else MAINTENANCE_RULE_EN
-        new_content = (existing.rstrip() + "\n\n" + block).lstrip() + "\n"
-        if not args.dry_run:
-            plans.append((target, new_content))
+        additions.append(rule_text(lang))
         print(m["maint_installed_rule"].format(target.name))
-        rule_file_name = target.name
+    build_holder = None
+    for agent_file, content in agent_texts.items():
+        lines = content.splitlines()
+        if any(not fenced and line.strip() in {BUILD_POLICY_HEADING_ZH, BUILD_POLICY_HEADING_EN}
+               for line, fenced in zip(lines, _fenced_code_mask(lines))):
+            build_holder = agent_file
+            break
+    if build_holder is not None:
+        print(m["maint_build_present"].format(build_holder.name))
+    else:
+        additions.append(build_policy_text(lang))
+        print(m["maint_installed_build"].format(target.name))
+    if additions and not args.dry_run:
+        existing = agent_texts.get(target, "")
+        newline = "\r\n" if "\r\n" in existing else "\n"
+        if not existing or existing.endswith(newline * 2):
+            gap = ""
+        else:
+            gap = newline if existing.endswith(newline) else newline * 2
+        extra = "\n\n".join(block.strip() for block in additions) + "\n"
+        plans.append((target, existing + gap + extra.replace("\n", newline)))
+    rule_file_name = target.name
 
     if not args.with_hook:
         if not args.dry_run and plans:
@@ -1523,7 +1543,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     install_maint = sub.add_parser(
         "install-maintenance",
-        help="安装会话结束同步规则到 CLAUDE.md/AGENTS.md（opt-in；可选 Stop hook）",
+        help="安装会话结束同步及 Build 核算规则到 CLAUDE.md/AGENTS.md（opt-in；可选 Stop hook）",
     )
     install_maint.add_argument("--file", default="task-list.md", help="用于定位项目根与检测语言")
     install_maint.add_argument(
